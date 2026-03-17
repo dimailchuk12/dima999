@@ -12,7 +12,7 @@ function proxyAvatar(url: string): string {
 }
 
 const ACCOUNT = {
-  availableRewards: 3347232.00,
+  availableRewards: 67000000.00,
   upcomingRewards: 52089.00,
   dailyLimitRemaining: -3271974,
   dailyLimitTotal: 10000000,
