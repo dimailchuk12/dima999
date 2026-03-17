@@ -13,13 +13,56 @@ export interface TikTokUser {
   username: string;
   nickname: string;
   avatarUrl: string;
-  followerCount: number;
-  followerCountFormatted: string;
+  followerCount: string;
+  bio: string;
   verified: boolean;
 }
 
+export interface TikTokUserResult {
+  found: boolean;
+  user?: TikTokUser;
+}
+
 export interface ErrorResponse {
-  error: string;
+  message: string;
+}
+
+export interface CreateTransferRequest {
+  toUsername: string;
+  amount: number;
+  avatarUrl?: string;
+}
+
+export interface AccountInfo {
+  availableRewards: number;
+  upcomingRewards: number;
+  dailyLimitRemaining: number;
+  dailyLimitTotal: number;
+  identityVerified: boolean;
+}
+
+export interface TransferResult {
+  success: boolean;
+  transactionId: string;
+  newBalance: number;
+  fee: number;
+  netAmount: number;
+  toUsername: string;
+  amount: number;
+  formattedDate: string;
+}
+
+export interface Transaction {
+  id: string;
+  toUsername: string;
+  amount: number;
+  date: string;
+  formattedDate: string;
+  avatarUrl: string;
+}
+
+export interface TransactionList {
+  transactions: Transaction[];
 }
 
 export type SearchTikTokUserParams = {

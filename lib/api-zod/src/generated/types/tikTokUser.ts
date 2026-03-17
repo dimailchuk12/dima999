@@ -10,7 +10,7 @@ export interface TikTokUser {
   username: string;
   nickname: string;
   avatarUrl: string;
-  followerCount: number;
-  followerCountFormatted: string;
+  followerCount: string;
+  bio: string;
   verified: boolean;
 }

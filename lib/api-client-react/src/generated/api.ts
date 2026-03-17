@@ -5,23 +5,30 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
 import type {
+  AccountInfo,
+  CreateTransferRequest,
   ErrorResponse,
   HealthStatus,
   SearchTikTokUserParams,
-  TikTokUser,
+  TikTokUserResult,
+  TransactionList,
+  TransferResult,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
-import type { ErrorType } from "../custom-fetch";
+import type { ErrorType, BodyType } from "../custom-fetch";
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -106,7 +113,8 @@ export function useHealthCheck<
 }
 
 /**
- * @summary Search TikTok user by username
+ * Search for a real TikTok user by username
+ * @summary Search TikTok user
  */
 export const getSearchTikTokUserUrl = (params: SearchTikTokUserParams) => {
   const normalizedParams = new URLSearchParams();
@@ -127,8 +135,8 @@ export const getSearchTikTokUserUrl = (params: SearchTikTokUserParams) => {
 export const searchTikTokUser = async (
   params: SearchTikTokUserParams,
   options?: RequestInit,
-): Promise<TikTokUser> => {
-  return customFetch<TikTokUser>(getSearchTikTokUserUrl(params), {
+): Promise<TikTokUserResult> => {
+  return customFetch<TikTokUserResult>(getSearchTikTokUserUrl(params), {
     ...options,
     method: "GET",
   });
@@ -176,7 +184,7 @@ export type SearchTikTokUserQueryResult = NonNullable<
 export type SearchTikTokUserQueryError = ErrorType<ErrorResponse>;
 
 /**
- * @summary Search TikTok user by username
+ * @summary Search TikTok user
  */
 
 export function useSearchTikTokUser<
@@ -194,6 +202,245 @@ export function useSearchTikTokUser<
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getSearchTikTokUserQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * Record a transfer to a TikTok user
+ * @summary Create a transfer
+ */
+export const getCreateTransferUrl = () => {
+  return `/api/tiktok/transfer`;
+};
+
+export const createTransfer = async (
+  createTransferRequest: CreateTransferRequest,
+  options?: RequestInit,
+): Promise<TransferResult> => {
+  return customFetch<TransferResult>(getCreateTransferUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createTransferRequest),
+  });
+};
+
+export const getCreateTransferMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createTransfer>>,
+    TError,
+    { data: BodyType<CreateTransferRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createTransfer>>,
+  TError,
+  { data: BodyType<CreateTransferRequest> },
+  TContext
+> => {
+  const mutationKey = ["createTransfer"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createTransfer>>,
+    { data: BodyType<CreateTransferRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createTransfer(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateTransferMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createTransfer>>
+>;
+export type CreateTransferMutationBody = BodyType<CreateTransferRequest>;
+export type CreateTransferMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Create a transfer
+ */
+export const useCreateTransfer = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createTransfer>>,
+    TError,
+    { data: BodyType<CreateTransferRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createTransfer>>,
+  TError,
+  { data: BodyType<CreateTransferRequest> },
+  TContext
+> => {
+  return useMutation(getCreateTransferMutationOptions(options));
+};
+
+/**
+ * Get the current account balance and transfer info
+ * @summary Get account info
+ */
+export const getGetAccountInfoUrl = () => {
+  return `/api/tiktok/account`;
+};
+
+export const getAccountInfo = async (
+  options?: RequestInit,
+): Promise<AccountInfo> => {
+  return customFetch<AccountInfo>(getGetAccountInfoUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetAccountInfoQueryKey = () => {
+  return [`/api/tiktok/account`] as const;
+};
+
+export const getGetAccountInfoQueryOptions = <
+  TData = Awaited<ReturnType<typeof getAccountInfo>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getAccountInfo>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetAccountInfoQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getAccountInfo>>> = ({
+    signal,
+  }) => getAccountInfo({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getAccountInfo>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetAccountInfoQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getAccountInfo>>
+>;
+export type GetAccountInfoQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get account info
+ */
+
+export function useGetAccountInfo<
+  TData = Awaited<ReturnType<typeof getAccountInfo>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getAccountInfo>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetAccountInfoQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * Get the transfer transaction history
+ * @summary Get transaction history
+ */
+export const getGetTransactionsUrl = () => {
+  return `/api/tiktok/transactions`;
+};
+
+export const getTransactions = async (
+  options?: RequestInit,
+): Promise<TransactionList> => {
+  return customFetch<TransactionList>(getGetTransactionsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetTransactionsQueryKey = () => {
+  return [`/api/tiktok/transactions`] as const;
+};
+
+export const getGetTransactionsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getTransactions>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getTransactions>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetTransactionsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getTransactions>>> = ({
+    signal,
+  }) => getTransactions({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getTransactions>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetTransactionsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getTransactions>>
+>;
+export type GetTransactionsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get transaction history
+ */
+
+export function useGetTransactions<
+  TData = Awaited<ReturnType<typeof getTransactions>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getTransactions>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetTransactionsQueryOptions(options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

@@ -16,17 +16,73 @@ export const HealthCheckResponse = zod.object({
 });
 
 /**
- * @summary Search TikTok user by username
+ * Search for a real TikTok user by username
+ * @summary Search TikTok user
  */
 export const SearchTikTokUserQueryParams = zod.object({
   username: zod.coerce.string(),
 });
 
 export const SearchTikTokUserResponse = zod.object({
-  username: zod.string(),
-  nickname: zod.string(),
-  avatarUrl: zod.string(),
-  followerCount: zod.number(),
-  followerCountFormatted: zod.string(),
-  verified: zod.boolean(),
+  found: zod.boolean(),
+  user: zod
+    .object({
+      username: zod.string(),
+      nickname: zod.string(),
+      avatarUrl: zod.string(),
+      followerCount: zod.string(),
+      bio: zod.string(),
+      verified: zod.boolean(),
+    })
+    .optional(),
+});
+
+/**
+ * Record a transfer to a TikTok user
+ * @summary Create a transfer
+ */
+export const CreateTransferBody = zod.object({
+  toUsername: zod.string(),
+  amount: zod.number(),
+  avatarUrl: zod.string().optional(),
+});
+
+export const CreateTransferResponse = zod.object({
+  success: zod.boolean(),
+  transactionId: zod.string(),
+  newBalance: zod.number(),
+  fee: zod.number(),
+  netAmount: zod.number(),
+  toUsername: zod.string(),
+  amount: zod.number(),
+  formattedDate: zod.string(),
+});
+
+/**
+ * Get the current account balance and transfer info
+ * @summary Get account info
+ */
+export const GetAccountInfoResponse = zod.object({
+  availableRewards: zod.number(),
+  upcomingRewards: zod.number(),
+  dailyLimitRemaining: zod.number(),
+  dailyLimitTotal: zod.number(),
+  identityVerified: zod.boolean(),
+});
+
+/**
+ * Get the transfer transaction history
+ * @summary Get transaction history
+ */
+export const GetTransactionsResponse = zod.object({
+  transactions: zod.array(
+    zod.object({
+      id: zod.string(),
+      toUsername: zod.string(),
+      amount: zod.number(),
+      date: zod.string(),
+      formattedDate: zod.string(),
+      avatarUrl: zod.string(),
+    }),
+  ),
 });

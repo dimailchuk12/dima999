@@ -10,7 +10,7 @@ tags:
   - name: health
     description: Health operations
   - name: tiktok
-    description: TikTok user search
+    description: TikTok user search and transfer operations
 paths:
   /healthz:
     get:
@@ -29,7 +29,8 @@ paths:
     get:
       operationId: searchTikTokUser
       tags: [tiktok]
-      summary: Search TikTok user by username
+      summary: Search TikTok user
+      description: Search for a real TikTok user by username
       parameters:
         - name: username
           in: query
@@ -38,23 +39,68 @@ paths:
             type: string
       responses:
         "200":
-          description: User found
+          description: User found or not found
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/TikTokUser"
-        "404":
-          description: User not found
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "500":
-          description: Server error
+                $ref: "#/components/schemas/TikTokUserResult"
+        "400":
+          description: Bad request
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /tiktok/transfer:
+    post:
+      operationId: createTransfer
+      tags: [tiktok]
+      summary: Create a transfer
+      description: Record a transfer to a TikTok user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTransferRequest"
+      responses:
+        "200":
+          description: Transfer created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransferResult"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /tiktok/account:
+    get:
+      operationId: getAccountInfo
+      tags: [tiktok]
+      summary: Get account info
+      description: Get the current account balance and transfer info
+      responses:
+        "200":
+          description: Account info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountInfo"
+  /tiktok/transactions:
+    get:
+      operationId: getTransactions
+      tags: [tiktok]
+      summary: Get transaction history
+      description: Get the transfer transaction history
+      responses:
+        "200":
+          description: Transactions list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransactionList"
 components:
   schemas:
     HealthStatus:
@@ -74,8 +120,8 @@ components:
         avatarUrl:
           type: string
         followerCount:
-          type: number
-        followerCountFormatted:
+          type: string
+        bio:
           type: string
         verified:
           type: boolean
@@ -84,12 +130,111 @@ components:
         - nickname
         - avatarUrl
         - followerCount
-        - followerCountFormatted
+        - bio
         - verified
+    TikTokUserResult:
+      type: object
+      properties:
+        found:
+          type: boolean
+        user:
+          $ref: "#/components/schemas/TikTokUser"
+      required:
+        - found
     ErrorResponse:
       type: object
       properties:
-        error:
+        message:
           type: string
       required:
-        - error
+        - message
+    CreateTransferRequest:
+      type: object
+      properties:
+        toUsername:
+          type: string
+        amount:
+          type: number
+        avatarUrl:
+          type: string
+      required:
+        - toUsername
+        - amount
+    AccountInfo:
+      type: object
+      properties:
+        availableRewards:
+          type: number
+        upcomingRewards:
+          type: number
+        dailyLimitRemaining:
+          type: number
+        dailyLimitTotal:
+          type: number
+        identityVerified:
+          type: boolean
+      required:
+        - availableRewards
+        - upcomingRewards
+        - dailyLimitRemaining
+        - dailyLimitTotal
+        - identityVerified
+    TransferResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        transactionId:
+          type: string
+        newBalance:
+          type: number
+        fee:
+          type: number
+        netAmount:
+          type: number
+        toUsername:
+          type: string
+        amount:
+          type: number
+        formattedDate:
+          type: string
+      required:
+        - success
+        - transactionId
+        - newBalance
+        - fee
+        - netAmount
+        - toUsername
+        - amount
+        - formattedDate
+    Transaction:
+      type: object
+      properties:
+        id:
+          type: string
+        toUsername:
+          type: string
+        amount:
+          type: number
+        date:
+          type: string
+        formattedDate:
+          type: string
+        avatarUrl:
+          type: string
+      required:
+        - id
+        - toUsername
+        - amount
+        - date
+        - formattedDate
+        - avatarUrl
+    TransactionList:
+      type: object
+      properties:
+        transactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Transaction"
+      required:
+        - transactions
