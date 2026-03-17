@@ -1,0 +1,9 @@
+packages:
+  "framer-motion": "For page transitions, smooth height animations, and premium micro-interactions"
+  "use-debounce": "For debouncing the TikTok username search input to prevent API spam"
+  "clsx": "Utility for constructing className strings conditionally"
+  "tailwind-merge": "Utility to safely merge Tailwind classes without style conflicts"
+
+notes:
+  - Using generated useSearchTikTokUser hook from @workspace/api-client-react
+  - Simulating a mobile app container for desktop view to maintain the TikTok aesthetic

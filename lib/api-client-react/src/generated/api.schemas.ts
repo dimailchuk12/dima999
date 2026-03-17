@@ -8,3 +8,20 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface TikTokUser {
+  username: string;
+  nickname: string;
+  avatarUrl: string;
+  followerCount: number;
+  followerCountFormatted: string;
+  verified: boolean;
+}
+
+export interface ErrorResponse {
+  error: string;
+}
+
+export type SearchTikTokUserParams = {
+  username: string;
+};

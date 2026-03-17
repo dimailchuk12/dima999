@@ -14,3 +14,19 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * @summary Search TikTok user by username
+ */
+export const SearchTikTokUserQueryParams = zod.object({
+  username: zod.coerce.string(),
+});
+
+export const SearchTikTokUserResponse = zod.object({
+  username: zod.string(),
+  nickname: zod.string(),
+  avatarUrl: zod.string(),
+  followerCount: zod.number(),
+  followerCountFormatted: zod.string(),
+  verified: zod.boolean(),
+});

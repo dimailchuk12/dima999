@@ -13,7 +13,12 @@ import type {
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type {
+  ErrorResponse,
+  HealthStatus,
+  SearchTikTokUserParams,
+  TikTokUser,
+} from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
 import type { ErrorType } from "../custom-fetch";
@@ -92,6 +97,103 @@ export function useHealthCheck<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getHealthCheckQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Search TikTok user by username
+ */
+export const getSearchTikTokUserUrl = (params: SearchTikTokUserParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/tiktok/search?${stringifiedParams}`
+    : `/api/tiktok/search`;
+};
+
+export const searchTikTokUser = async (
+  params: SearchTikTokUserParams,
+  options?: RequestInit,
+): Promise<TikTokUser> => {
+  return customFetch<TikTokUser>(getSearchTikTokUserUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getSearchTikTokUserQueryKey = (
+  params?: SearchTikTokUserParams,
+) => {
+  return [`/api/tiktok/search`, ...(params ? [params] : [])] as const;
+};
+
+export const getSearchTikTokUserQueryOptions = <
+  TData = Awaited<ReturnType<typeof searchTikTokUser>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: SearchTikTokUserParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof searchTikTokUser>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getSearchTikTokUserQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof searchTikTokUser>>
+  > = ({ signal }) => searchTikTokUser(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof searchTikTokUser>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type SearchTikTokUserQueryResult = NonNullable<
+  Awaited<ReturnType<typeof searchTikTokUser>>
+>;
+export type SearchTikTokUserQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Search TikTok user by username
+ */
+
+export function useSearchTikTokUser<
+  TData = Awaited<ReturnType<typeof searchTikTokUser>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: SearchTikTokUserParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof searchTikTokUser>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getSearchTikTokUserQueryOptions(params, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;
